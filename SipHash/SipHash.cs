@@ -13,11 +13,11 @@ public sealed class SipHash
     /// <summary>
     /// Part of the initial 256-bit internal state.
     /// </summary>
-    private readonly ulong initialState0;
+    private readonly ulong _initialState0;
     /// <summary>
     /// Part of the initial 256-bit internal state.
     /// </summary>
-    private readonly ulong initialState1;
+    private readonly ulong _initialState1;
 
     /// <summary>Initializes a new instance of SipHash pseudo-random function using the specified 128-bit key.</summary>
     /// <param name="key"><para>Key for the SipHash pseudo-random function.</para><para>Must be exactly 16 bytes long and must not be null.</para></param>
@@ -25,13 +25,15 @@ public sealed class SipHash
     /// <exception cref="ArgumentException">Thrown when <paramref name="key"/> is not exactly 16 bytes long (128 bits).</exception>
     public SipHash(byte[] key)
     {
-        if (key == null)
-            throw new ArgumentNullException(nameof(key));
-        if (key.Length != 16)
-            throw new ArgumentException("SipHash key must be exactly 128-bit long (16 bytes).", nameof(key));
+        ArgumentNullException.ThrowIfNull(key);
 
-        this.initialState0 = 0x736f6d6570736575UL ^ BitConverter.ToUInt64(key, 0);
-        this.initialState1 = 0x646f72616e646f6dUL ^ BitConverter.ToUInt64(key, sizeof(ulong));
+        if (key.Length != 16)
+        {
+            throw new ArgumentException("SipHash key must be exactly 128-bit long (16 bytes).", nameof(key));
+        }
+
+        _initialState0 = 0x736f6d6570736575UL ^ BitConverter.ToUInt64(key, 0);
+        _initialState1 = 0x646f72616e646f6dUL ^ BitConverter.ToUInt64(key, sizeof(ulong));
     }
 
     /// <summary>Initializes a new instance of SipHash pseudo-random function using the specified 128-bit key.</summary>
@@ -42,15 +44,21 @@ public sealed class SipHash
     /// <exception cref="ArgumentException">Thrown when <paramref name="offset"/> does not specify a valid 16-byte range in <paramref name="key"/>.</exception>
     public SipHash(byte[] key, int offset)
     {
-        if (key == null)
-            throw new ArgumentNullException(nameof(key));
-        if (offset < 0)
-            throw new ArgumentOutOfRangeException(nameof(offset), "Array offset cannot be negative.");
-        if (key.Length - offset < 16)
-            throw new ArgumentException("The specified '" + nameof(offset) + "' parameter does not specify a valid 16-byte range in '" + nameof(key) + "'.");
+        ArgumentNullException.ThrowIfNull(key);
 
-        this.initialState0 = 0x736f6d6570736575UL ^ BitConverter.ToUInt64(key, offset);
-        this.initialState1 = 0x646f72616e646f6dUL ^ BitConverter.ToUInt64(key, offset + sizeof(ulong));
+        if (offset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(offset), "Array offset cannot be negative.");
+        }
+
+        if (key.Length - offset < 16)
+        {
+            throw new ArgumentException(
+                $"The specified '{nameof(offset)}' parameter does not specify a valid 16-byte range in '{nameof(key)}'.");
+        }
+
+        _initialState0 = 0x736f6d6570736575UL ^ BitConverter.ToUInt64(key, offset);
+        _initialState1 = 0x646f72616e646f6dUL ^ BitConverter.ToUInt64(key, offset + sizeof(ulong));
     }
 
     /// <summary>
@@ -67,8 +75,8 @@ public sealed class SipHash
                 fixed (byte* pKey = key)
                 {
                     var pKey64 = (ulong*)pKey;
-                    pKey64[0] = this.initialState0 ^ 0x736f6d6570736575UL;
-                    pKey64[1] = this.initialState1 ^ 0x646f72616e646f6dUL;
+                    pKey64[0] = _initialState0 ^ 0x736f6d6570736575UL;
+                    pKey64[1] = _initialState1 ^ 0x646f72616e646f6dUL;
                 }
             }
 
@@ -82,18 +90,18 @@ public sealed class SipHash
     /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> is null.</exception>
     public long Compute(byte[] data)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
-
-        return this.Compute(data, 0, data.Length);
+        ArgumentNullException.ThrowIfNull(data);
+        return Compute(data, 0, data.Length);
     }
 
     /// <summary>Computes 64-bit SipHash tag for the specified message.</summary>
     /// <param name="data">The byte array for which to computer SipHash tag.</param>
     /// <returns>Returns 64-bit (8 bytes) SipHash tag.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="data"/> has null Array.</exception>
     public long Compute(ArraySegment<byte> data)
     {
-        return this.Compute(data.Array, data.Offset, data.Count);
+        ArgumentNullException.ThrowIfNull(data.Array);
+        return Compute(data.Array, data.Offset, data.Count);
     }
 
     /// <summary>Computes 64-bit SipHash tag for the specified message.</summary>
@@ -106,21 +114,27 @@ public sealed class SipHash
     /// <exception cref="ArgumentException">Thrown when <paramref name="offset"/> and <paramref name="count"/> do not specify a valid range in <paramref name="data"/>.</exception>
     public long Compute(byte[] data, int offset, int count)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
+        ArgumentNullException.ThrowIfNull(data);
         if (offset < 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(offset), "Array offset cannot be negative.");
+        }
         if (count < 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(count), "Number of array elements cannot be negative.");
+        }
         if (data.Length - offset < count)
-            throw new ArgumentException("The specified '" + nameof(offset) + "' and '" + nameof(count) + "' parameters do not specify a valid range in '" + nameof(data) + "'.");
+        {
+            throw new ArgumentException(
+                $"The specified '{nameof(offset)}' and '{nameof(count)}' parameters do not specify a valid range in '{nameof(data)}'.");
+        }
 
         // SipHash internal state
-        var v0 = this.initialState0;
-        var v1 = this.initialState1;
+        var v0 = _initialState0;
+        var v1 = _initialState1;
         // It is faster to load the initialStateX fields from memory again than to reference v0 and v1:
-        var v2 = 0x1F160A001E161714UL ^ this.initialState0;
-        var v3 = 0x100A160317100A1EUL ^ this.initialState1;
+        var v2 = 0x1F160A001E161714UL ^ _initialState0;
+        var v3 = 0x100A160317100A1EUL ^ _initialState1;
 
         // We process data in 64-bit blocks
         ulong block;
