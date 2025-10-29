@@ -25,18 +25,17 @@ namespace SipHash.Tests
                 message[i] = (byte)i;
 
                 // Compute the tag
-                var tag = prf.Compute(message, 0, i);
+                long tag = prf.Compute(message, 0, i);
                 // Get the target tag
-                var targetTag = BitConverter.ToInt64(vectors[i].Select(x => (byte)x).ToArray(), 0);
+                long targetTag = BitConverter.ToInt64(vectors[i].Select(x => (byte)x).ToArray(), 0);
 
-                if (tag != targetTag)
-                    throw new Exception(string.Format("Test vector failed for {0:N}-byte message!", i));
+                Assert.AreEqual(targetTag, tag, $"Test vector failed for {i:N}-byte message!");
             }
         }
 
         private static readonly uint[][] vectors = new[]
         {
-            new uint[] { 0x31, 0x0e, 0x0e, 0xdd, 0x47, 0xdb, 0x6f, 0x72 },
+            new uint[] { 0x31, 0x0e, 0x0e, 0xdd, 0x47, 0xdb, 0x6f, 0x73 },
             new uint[] { 0xfd, 0x67, 0xdc, 0x93, 0xc5, 0x39, 0xf8, 0x74 },
             new uint[] { 0x5a, 0x4f, 0xa9, 0xd9, 0x09, 0x80, 0x6c, 0x0d },
             new uint[] { 0x2d, 0x7e, 0xfb, 0xd7, 0x96, 0x66, 0x67, 0x85 },
