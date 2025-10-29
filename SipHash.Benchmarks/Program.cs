@@ -1,2 +1,2 @@
-﻿SipHash.Benchmarks.Benchmark.Run(Console.WriteLine);
+﻿SipHash.Benchmarks.Benchmark.Run(Console.Out);
 Console.WriteLine();
